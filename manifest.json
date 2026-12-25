@@ -1,0 +1,10 @@
+{
+  "name": "Nexus Ride",
+  "short_name": "Nexus Ride",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F3F5EE",
+  "theme_color": "#F3F5EE",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

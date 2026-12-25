@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3F5EE">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Nexus Ride">
+<link rel="manifest" href="manifest.json">
+<title>Nexus Ride</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' fill='%23101D19'/%3E%3Cpath d='M57 24 31.5 58.5H51L48 84 73.5 46.5H54L57 24Z' fill='%23CBFA54'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --paper:#F3F5EE; --ink:#101D19; --pine:#15573E; --lime:#CBFA54;
+    --grad-top:#21372D; --muted:#5C675F; --card:#ffffff; --danger:#B00020;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    line-height:1.4;
+  }
+  .wrap{max-width:560px; margin:0 auto; padding:20px 20px 40px}
+  .brand{display:flex; align-items:center; gap:7px; color:var(--pine); font-weight:700; font-size:13px; letter-spacing:2px}
+  h1{font-size:34px; margin:10px 0 0}
+  h2{font-size:22px; margin:0}
+  .muted{color:var(--muted)}
+  .small{font-size:13px}
+  .xsmall{font-size:12px}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .stack{display:flex; flex-direction:column; gap:18px; margin-top:18px}
+  .stack-sm{display:flex; flex-direction:column; gap:12px}
+  .row{display:flex; align-items:center; gap:12px}
+  .spread{display:flex; align-items:center; justify-content:space-between; gap:12px}
+  button{font:inherit; cursor:pointer; border:none}
+  .btn{
+    width:100%; min-height:54px; border-radius:18px; font-weight:600; font-size:16px;
+    color:var(--ink); background:var(--lime); padding:14px; display:flex; align-items:center;
+    justify-content:center; gap:8px;
+  }
+  .btn.secondary{background:#fff}
+  .btn:disabled{opacity:.5; cursor:default}
+  .btn.small{min-height:40px; font-size:14px; width:auto; padding:8px 16px; border-radius:12px}
+  .pill{border:1px solid #cdd4cb; background:#fff; border-radius:12px; padding:8px 14px; font-weight:600; color:var(--ink)}
+  .pill:disabled{opacity:.5}
+  .card{background:var(--card); border-radius:20px; padding:16px}
+  .note{background:#fff; border-radius:19px; padding:17px; display:flex; gap:12px}
+  .note .ic{color:var(--pine); font-size:20px; line-height:1.2}
+  .art{
+    border-radius:26px; padding:17px 0 10px;
+    background:linear-gradient(135deg,var(--grad-top),var(--ink));
+  }
+  .art .label{display:flex; align-items:center; gap:7px; padding:0 18px; color:#fff; font-weight:600; font-size:15px}
+  .art .dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.7)}
+  .art.hi .dot{background:var(--lime)} .art.hi .label{color:var(--lime)}
+  .art img{display:block; width:100%; padding:6px 12px 0; height:auto}
+  .valrow{display:flex; justify-content:space-between; gap:20px; padding:11px 0; border-top:1px solid var(--paper)}
+  .valrow:first-child{border-top:none}
+  .valrow .k{color:var(--muted)} .valrow .v{font-weight:600}
+  .hidden{display:none}
+  a.link{color:var(--pine); font-weight:700; text-decoration:none}
+  .topbar{display:flex; align-items:center; gap:10px; margin-bottom:6px}
+  .back{background:none; font-size:22px; color:var(--ink); padding:4px 8px}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field label{font-size:12px;color:var(--muted)}
+  input,select,textarea{font:inherit; padding:12px; border-radius:12px; border:1px solid #cdd4cb; background:#fff; color:var(--ink); width:100%}
+  textarea{font-family:ui-monospace,Menlo,monospace; min-height:48px; resize:vertical}
+  .ok{color:var(--pine)} .err{color:var(--danger)}
+  details summary{cursor:pointer; font-weight:600; color:var(--pine); padding:10px 0}
+  .spin{display:inline-block;width:16px;height:16px;border:2px solid var(--pine);border-right-color:transparent;border-radius:50%;animation:s .7s linear infinite;vertical-align:-2px}
+  @keyframes s{to{transform:rotate(360deg)}}
+  .banner{background:#fff3cd; border-radius:14px; padding:12px 14px; font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<!-- Bike artwork (inline SVG, same as the native apps) -->
+<svg id="bikeArt" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 382" class="hidden" aria-hidden="true">
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="360" cy="355" rx="313" ry="11" fill="#080e0c" opacity=".65"/>
+<circle cx="168" cy="238" r="105" stroke="#0b100e" stroke-width="24"/><circle cx="168" cy="238" r="110" stroke="#46534b" stroke-width="2"/><circle cx="168" cy="238" r="94" stroke="#c9d7c6" stroke-width="4"/>
+<path d="M76 238L260 238M79 214L257 262M88 192L248 284M103 173L233 303M122 158L214 318M144 149L192 327M168 146L168 330M192 149L144 327M214 158L122 318M233 173L103 303M248 192L88 284M257 214L79 262" stroke="#a4b8a9" stroke-width="1.6" opacity=".58"/>
+<circle cx="168" cy="238" r="29" stroke="#73847b" stroke-width="4" fill="#25342d"/><circle cx="168" cy="238" r="20" stroke="#0b110e" stroke-width="11" fill="#849389"/>
+<circle cx="552" cy="238" r="105" stroke="#0b100e" stroke-width="24"/><circle cx="552" cy="238" r="110" stroke="#46534b" stroke-width="2"/><circle cx="552" cy="238" r="94" stroke="#c9d7c6" stroke-width="4"/>
+<path d="M460 238L644 238M463 214L641 262M472 192L632 284M487 173L617 303M506 158L598 318M528 149L576 327M552 146L552 330M576 149L528 327M598 158L506 318M617 173L487 303M632 192L472 284M641 214L463 262" stroke="#a4b8a9" stroke-width="1.6" opacity=".58"/>
+<circle cx="552" cy="238" r="29" stroke="#73847b" stroke-width="4" fill="#25342d"/><circle cx="552" cy="238" r="20" stroke="#0b110e" stroke-width="11" fill="#849389"/>
+<path d="M49 203A124 124 0 0 1 291 224M431 268A124 124 0 0 1 640 151" stroke="#0a100d" stroke-width="11"/><path d="M49 203A124 124 0 0 1 291 224M431 268A124 124 0 0 1 640 151" stroke="#768579" stroke-width="4"/>
+<path d="M168 238L83 106H250L168 238M237 101L286 137" stroke="#89978d" stroke-width="6"/><path d="M73 101H249" stroke="#14211d" stroke-width="14"/><path d="M73 98H249" stroke="#bdc8bb" stroke-width="6"/><path d="M68 98H83" stroke="#ff7046" stroke-width="10"/>
+<path d="M361 256L388 218M374 217H402" stroke="#111713" stroke-width="10"/><path d="M293 113L168 238L362 256" stroke="#98be39" stroke-width="17"/><path d="M271 63L323 180" stroke="#a5b6ac" stroke-width="13"/><path d="M268 61L278 80" stroke="#101714" stroke-width="21"/>
+<path d="M231 49Q242 42 269 46L313 51Q328 54 320 64L272 65Q234 76 229 60Z" fill="#0b100e" stroke="#798a7d" stroke-width="3"/>
+<path d="M291 108L360 256H383Q404 255 414 234L482 108" stroke="#829e37" stroke-width="34"/><path d="M291 104L360 251H383Q400 250 411 229L482 104" stroke="#cef85c" stroke-width="27"/>
+<path d="M296 110L333 192" stroke="#3b4c42" stroke-width="22"/><path d="M299 115L323 170" stroke="#111a15" stroke-width="10"/><path d="M300 115L305 127" stroke="#e2f2e6" stroke-width="4"/>
+<path d="M472 72L502 141" stroke="#d9ff6f" stroke-width="31"/><path d="M431 196L452 155" stroke="#344b2f" stroke-width="6"/><path d="M439 197L452 172" stroke="#344b2f" stroke-width="3"/>
+<path d="M168 238L358 256" stroke="#17231c" stroke-width="26"/><path d="M168 233L358 251" stroke="#56645c" stroke-width="6"/>
+<circle cx="360" cy="255" r="36" fill="#152017" stroke="#9db091" stroke-width="6"/><circle cx="360" cy="255" r="25" stroke="#405347" stroke-width="4"/>
+<path d="M360 255L326 300" stroke="#d7ded5" stroke-width="10"/><path d="M309 302H343" stroke="#080e0b" stroke-width="12"/><path d="M315 302H331" stroke="#e8b148" stroke-width="4"/>
+<path d="M552 238L499 132" stroke="#a1b1a5" stroke-width="17"/><path d="M552 238L520 177" stroke="#d0f95c" stroke-width="22"/><circle cx="552" cy="238" r="8" fill="#15211c"/><circle cx="168" cy="238" r="8" fill="#a9bda7"/>
+<path d="M512 97L541 109H609L636 51M514 61H638" stroke="#a2b4a5" stroke-width="7"/><path d="M511 58L536 108H613L639 58Z" fill="#1a2a20" stroke="#a2b4a5" stroke-width="7"/>
+<path d="M519 75H629M528 92H620M543 60L557 105M571 60L574 105M606 60L593 105" stroke="#94a798" stroke-width="4"/><path d="M508 57H641" stroke="#d9e7d9" stroke-width="9"/>
+<path d="M513 111L535 119" stroke="#101913" stroke-width="12"/><path d="M536 113L539 123" stroke="#ffefbb" stroke-width="9"/>
+<path d="M468 63L455 28H422" stroke="#acbbaf" stroke-width="13"/><path d="M453 26H416" stroke="#101713" stroke-width="17"/><path d="M445 31Q398 62 423 99Q440 119 481 111" stroke="#090f0c" stroke-width="4"/><path d="M457 29L477 22" stroke="#83958a" stroke-width="8"/><path d="M466 22H487" stroke="#101713" stroke-width="14"/>
+</g></svg>
+
+<script>
+"use strict";
+
+// ---- BLE constants (Nordic UART + standard services) ----
+const UART = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+const RX   = "6e400002-b5a3-f393-e0a9-e50e24dcca9e"; // app writes
+const TX   = "6e400003-b5a3-f393-e0a9-e50e24dcca9e"; // notifications
+const BATTERY_SVC = 0x180f, DEVINFO_SVC = 0x180a;
+
+const READINGS = [
+  {uuid:0x2a19, svc:BATTERY_SVC, label:"Device battery", battery:true},
+  {uuid:0x2a29, svc:DEVINFO_SVC, label:"Manufacturer"},
+  {uuid:0x2a24, svc:DEVINFO_SVC, label:"Model"},
+  {uuid:0x2a27, svc:DEVINFO_SVC, label:"Hardware revision"},
+  {uuid:0x2a26, svc:DEVINFO_SVC, label:"Firmware revision"},
+  {uuid:0x2a28, svc:DEVINFO_SVC, label:"Software revision"},
+];
+
+// ---- Frame codec: CRC-16/IBM (ARC), big-endian append ----
+function crc16(bytes){
+  let crc=0;
+  for(const b of bytes){ crc^=(b&0xff); for(let i=0;i<8;i++){ crc=(crc&1)?((crc>>>1)^0xA001):(crc>>>1); } }
+  return crc&0xffff;
+}
+// app->bike request: 5E | 03 | len | cmd | params... | CRC16
+function frame(cmd, params=[]){
+  const len = 3+1+params.length+2;
+  const bytes=[0x5E,0x03,len&0xff,cmd,...params];
+  const c=crc16(bytes);
+  bytes.push((c>>>8)&0xff, c&0xff);
+  return new Uint8Array(bytes);
+}
+const FRAMES = {
+  unlock: ()=>frame(0x01,[0x01]),   // 5E 03 07 01 01 18 D8
+  lock:   ()=>frame(0x01,[0x02]),
+  lockQuery: ()=>frame(0x01,[0x00]),
+  light:  (head,tail,voice)=>frame(0x5A,[head,tail,voice]),
+};
+function hex(u8){ return [...u8].map(b=>b.toString(16).padStart(2,"0").toUpperCase()).join(" "); }
+
+// Best-effort lock-reply read (delivery alone is never a confirmation)
+function lockPosition(dv){
+  const b = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+  if(b.length<5 || b[0]!==0x5E) return null;
+  const cmd=b[3];
+  if(cmd===0x01||cmd===0x81){ if(b[4]===1) return "unlocked"; if(b[4]===2) return "locked"; return null; }
+  try{ const t=new TextDecoder().decode(b.slice(4)).toLowerCase();
+    if(t.includes("unlock_success")) return "unlocked";
+    if(t.includes("lock_success")) return "locked";
+  }catch(e){}
+  return null;
+}
+
+// ---- Garage (localStorage) ----
+const STORE="nexus.web.bikes";
+function cleanName(s){ return (s||"").split(/\s+/).filter(Boolean).join(" ").slice(0,36); }
+function loadBikes(){ try{ const a=JSON.parse(localStorage.getItem(STORE)||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function saveBikes(list){ try{ localStorage.setItem(STORE, JSON.stringify(list)); }catch(e){} }
+function upsertBike(id,name){ const l=loadBikes(); const i=l.findIndex(b=>b.id===id); const bike={id,name:cleanName(name)}; if(i>=0)l[i]=bike; else l.push(bike); saveBikes(l); }
+function forgetBike(id){ saveBikes(loadBikes().filter(b=>b.id!==id)); }
+function shortId(id){ return (id||"").replace(/[^a-zA-Z0-9]/g,"").slice(-6).toUpperCase(); }
+
+// ---- BLE session (one connection) ----
+const conn = { device:null, server:null, rx:null, tx:null, busy:false };
+
+async function getKnownDevice(id){
+  if(navigator.bluetooth.getDevices){
+    try{ const ds=await navigator.bluetooth.getDevices(); const d=ds.find(x=>x.id===id); if(d) return d; }catch(e){}
+  }
+  return null;
+}
+async function pickDevice(all){
+  const opts = all
+    ? { acceptAllDevices:true, optionalServices:[UART,BATTERY_SVC,DEVINFO_SVC] }
+    : { filters:[{namePrefix:"IoT"}], optionalServices:[UART,BATTERY_SVC,DEVINFO_SVC] };
+  return navigator.bluetooth.requestDevice(opts);
+}
+async function connectTo(device){
+  conn.device=device; conn.rx=null; conn.tx=null;
+  device.addEventListener("gattserverdisconnected", onDisconnect);
+  conn.server = await device.gatt.connect();
+}
+function onDisconnect(){ conn.server=null; conn.rx=null; conn.tx=null; if(state.view==="bike"){ state.bikePhase="disconnected"; render(); } }
+async function openUart(){
+  const svc = await conn.server.getPrimaryService(UART);
+  conn.rx = await svc.getCharacteristic(RX);
+  conn.tx = await svc.getCharacteristic(TX);
+  await conn.tx.startNotifications();
+  conn.tx.addEventListener("characteristicvaluechanged", e=>{
+    state.lastNotif = e.target.value.byteLength;
+    const pos = lockPosition(e.target.value);
+    if(pos) state.lastLockReply = pos;
+    render();
+  });
+}
+async function writeFrame(u8){
+  if(!conn.rx) throw new Error("not ready");
+  if(conn.rx.writeValueWithResponse) await conn.rx.writeValueWithResponse(u8);
+  else await conn.rx.writeValue(u8);
+}
+async function readStandard(){
+  const out={};
+  for(const r of READINGS){
+    try{
+      const svc = await conn.server.getPrimaryService(r.svc);
+      const ch = await svc.getCharacteristic(r.uuid);
+      const dv = await ch.readValue();
+      if(r.battery){ const v=dv.getUint8(0); if(v<=100) out[r.label]=v+"%"; }
+      else { let t=new TextDecoder().decode(dv).replace(/[\u0000-\u001f\u007f]+/g," ").trim(); if(t) out[r.label]=t.slice(0,80); }
+    }catch(e){ /* field missing — leave out */ }
+  }
+  return out;
+}
+
+// ---- App state + router ----
+const state = {
+  view:"garage",            // garage | bike | demo
+  bikeId:null, bikeName:"",
+  bikePhase:"idle",         // idle | connecting | reading | connected | failed | disconnected
+  readings:{}, error:"",
+  cmdStatus:"", cmdBusy:false, lastNotif:null, lastLockReply:null,
+  demoPos:"locked", demoMoving:false,
+};
+const $=(s,r=document)=>r.querySelector(s);
+const el=(t,c,txt)=>{const e=document.createElement(t); if(c)e.className=c; if(txt!=null)e.textContent=txt; return e;};
+function artNode(label,hi){
+  const d=el("div","art"+(hi?" hi":"")); const lab=el("div","label");
+  lab.append(el("span","dot"), el("span",null,label)); d.append(lab);
+  const svg=$("#bikeArt").cloneNode(true); svg.classList.remove("hidden"); svg.removeAttribute("id"); svg.style.width="100%"; d.append(svg);
+  return d;
+}
+function go(view,opts={}){ Object.assign(state,{view,error:"",...opts}); render(); }
+
+// ---- Views ----
+function render(){
+  const app=$("#app"); app.innerHTML="";
+  if(!navigator.bluetooth){ app.append(unsupportedView()); return; }
+  if(state.view==="garage") app.append(garageView());
+  else if(state.view==="bike") app.append(bikeView());
+  else if(state.view==="demo") app.append(demoView());
+}
+
+function unsupportedView(){
+  const w=el("div","stack");
+  w.append(brand());
+  w.append(Object.assign(el("h1",null,"Nexus Ride"),{}));
+  w.append(note("⚠","Web Bluetooth isn’t available here",
+    "Open this page in a browser that supports Web Bluetooth. On iPhone use the free Bluefy browser; on Android or desktop use Chrome. Safari does not support it."));
+  return w;
+}
+
+function brand(){ const b=el("div","brand"); b.append(el("span",null,"⚡"), el("span",null,"NEXUS RIDE")); return b; }
+
+function garageView(){
+  const w=el("div"); w.append(brand());
+  w.append(el("h1",null,"My garage"));
+  const stack=el("div","stack"); w.append(stack);
+  const bikes=loadBikes();
+  if(bikes.length===0){
+    stack.append(artNode("Local Bluetooth",false));
+    const intro=el("div","stack-sm");
+    intro.append(el("h2",null,"Add your first bike"));
+    intro.append(el("div","muted","Wake the bike and stand nearby. Save it here to check the details it shares over Bluetooth."));
+    stack.append(intro);
+  } else {
+    for(const b of bikes){
+      const card=el("button","card spread"); card.style.textAlign="left"; card.style.width="100%";
+      const left=el("div"); left.append(el("div",null,b.name)); left.firstChild.style.fontWeight="700";
+      const open=el("div","ok","Open"); open.style.fontWeight="700"; left.append(open);
+      if(bikes.length>1){ const id=el("div","xsmall mono muted","ID • "+shortId(b.id)); left.append(id); }
+      card.append(left, el("div",null,"›"));
+      card.onclick=()=>connectFlow(b.id,b.name);
+      stack.append(card);
+    }
+  }
+  const add=el("button","btn"+(bikes.length?" secondary":"")); add.append(el("span",null,"＋ Add bike"));
+  add.onclick=addBikeFlow; stack.append(add);
+  if(bikes.length===0){
+    const demo=el("button","btn secondary"); demo.append(el("span",null,"▶ Try the lock demo")); demo.onclick=()=>go("demo"); stack.append(demo);
+    stack.append(el("div","small muted","The demo uses an imaginary bike. Saving a bike sends no commands."));
+  } else {
+    stack.append(el("div","small muted","Pick a bike to connect and control it."));
+  }
+  if(state.error){ stack.append(note("⚠","Something went wrong",state.error)); }
+  return w;
+}
+
+async function addBikeFlow(){
+  try{
+    const device = await pickDevice(false).catch(async err=>{
+      // If the IoT filter finds nothing the user cancels; offer all devices.
+      if(err && err.name==="NotFoundError"){ return pickDevice(true); }
+      throw err;
+    });
+    if(!device) return;
+    const name = cleanName(prompt("Name this bike", device.name||"My bike")||"");
+    if(!name) return;
+    upsertBike(device.id, name);
+    connectFlow(device.id, name, device);
+  }catch(err){ state.error=friendly(err); render(); }
+}
+
+async function connectFlow(id,name,known){
+  go("bike",{bikeId:id,bikeName:name,bikePhase:"connecting",readings:{},cmdStatus:"",lastNotif:null,lastLockReply:null});
+  try{
+    const device = known || await getKnownDevice(id);
+    if(!device){
+      // Browser can’t silently reopen this bike — ask the user to pick it again.
+      state.bikePhase="reconnect"; render(); return;
+    }
+    await connectTo(device);
+    state.bikePhase="reading"; render();
+    state.readings = await readStandard();
+    await openUart().catch(()=>{});
+    state.bikePhase="connected"; render();
+  }catch(err){ state.bikePhase="failed"; state.error=friendly(err); render(); }
+}
+
+function bikeView(){
+  const w=el("div");
+  const top=el("div","topbar"); const back=el("button","back","‹"); back.onclick=disconnectAndBack; top.append(back, el("div",null,state.bikeName||"Bike")); top.lastChild.style.fontWeight="600"; w.append(top);
+  const stack=el("div","stack"); w.append(stack);
+  const connected = state.bikePhase==="connected";
+  stack.append(artNode(statusLabel(),connected));
+  stack.append(Object.assign(el("div","xsmall mono ok","LOCAL ID • "+shortId(state.bikeId)),{}));
+
+  if(state.bikePhase==="reconnect"){
+    stack.append(note("ℹ","Reconnect to this bike","Your browser can’t silently reopen a saved bike. Tap below and pick it from the list again."));
+    const b=el("button","btn"); b.textContent="Choose bike & connect";
+    b.onclick=async()=>{ try{ const d=await pickDevice(false); upsertBike(d.id,state.bikeName); connectFlow(d.id,state.bikeName,d);}catch(e){state.error=friendly(e);render();} };
+    stack.append(b);
+  } else if(state.bikePhase==="connecting"||state.bikePhase==="reading"){
+    const r=el("div","row"); r.append(spinner(), el("span",null, state.bikePhase==="connecting"?"Waiting for the bike…":"Checking battery and device information…")); stack.append(r);
+    const c=el("button","btn secondary","Cancel"); c.onclick=disconnectAndBack; stack.append(c);
+  } else if(state.bikePhase==="failed"||state.bikePhase==="disconnected"){
+    stack.append(el("div","muted", state.error|| "The Bluetooth connection ended. Move closer and reconnect."));
+    const b=el("button","btn"); b.textContent="Connect"; b.onclick=()=>connectFlow(state.bikeId,state.bikeName); stack.append(b);
+  } else if(connected){
+    stack.append(controlCard());
+    stack.append(readingsCard());
+    const adv=el("details"); adv.append(Object.assign(el("summary",null,"Advanced: raw command"))); adv.append(rawCommand()); stack.append(adv);
+    const rc=el("button","btn secondary","Refresh readings"); rc.onclick=()=>connectFlow(state.bikeId,state.bikeName); stack.append(rc);
+    const dc=el("button","btn secondary","Disconnect"); dc.onclick=disconnectAndBack; stack.append(dc);
+  }
+  return w;
+}
+
+function controlCard(){
+  const c=el("div","card stack-sm");
+  c.append(el("div",null,"Controls")); c.firstChild.style.fontWeight="700";
+  const row=el("div","row");
+  const unlock=el("button","btn"); unlock.textContent="🔓 Unlock"; unlock.style.flex="1";
+  const lock=el("button","btn secondary"); lock.textContent="🔒 Lock"; lock.style.flex="1";
+  unlock.onclick=()=>sendFrame(FRAMES.unlock(),"Unlock"); lock.onclick=()=>sendFrame(FRAMES.lock(),"Lock");
+  row.append(unlock,lock); c.append(row);
+  c.append(toggleRow("Tail light", ()=>sendFrame(FRAMES.light(0,1,0),"Tail light on"), ()=>sendFrame(FRAMES.light(0,2,0),"Tail light off")));
+  c.append(toggleRow("Headlight", ()=>sendFrame(FRAMES.light(1,0,0),"Headlight on"), ()=>sendFrame(FRAMES.light(2,0,0),"Headlight off")));
+  c.append(el("div","xsmall muted","The headlight line isn’t wired on these bikes, so its buttons may do nothing."));
+  const sound=el("button","btn secondary"); sound.textContent="🔊 Play sound"; sound.onclick=()=>sendFrame(FRAMES.light(0,0,1),"Play sound"); c.append(sound);
+  if(state.cmdStatus){ const s=el("div","small"); s.innerHTML=state.cmdStatus; c.append(s); }
+  for(const b of c.querySelectorAll("button")) b.disabled=state.cmdBusy;
+  return c;
+}
+function toggleRow(title,on,off){
+  const r=el("div","spread"); r.append(el("div",null,title)); r.firstChild.style.fontWeight="500";
+  const g=el("div","row"); const bon=el("button","pill","On"); const boff=el("button","pill","Off");
+  bon.onclick=on; boff.onclick=off; g.append(bon,boff); r.append(g); return r;
+}
+
+function readingsCard(){
+  const keys=Object.keys(state.readings);
+  if(keys.length===0){
+    return note("ℹ","No standard readings","The device connected, but it didn’t offer readable battery or device information.");
+  }
+  const c=el("div","card"); 
+  for(const k of keys){ const row=el("div","valrow"); row.append(el("div","k",k), el("div","v",state.readings[k])); c.append(row); }
+  return c;
+}
+
+function rawCommand(){
+  const box=el("div","stack-sm");
+  box.append(el("div","small muted","Enter hex pairs (no command byte or checksum). The app inserts the length and CRC."));
+  const f1=el("div","field"); f1.append(el("label",null,"Full frame hex (e.g. 5E 03 07 01 01)")); const ta=el("textarea"); ta.placeholder="5E 03 07 01 01"; f1.append(ta); box.append(f1);
+  const prev=el("div","xsmall mono muted"); box.append(prev);
+  const send=el("button","btn secondary","Send raw frame");
+  ta.oninput=()=>{ const b=parseHex(ta.value); prev.textContent=b?("CRC will be appended if missing · "+hex(new Uint8Array(b))):"Enter valid hex pairs."; };
+  send.onclick=()=>{ const b=parseHex(ta.value); if(!b||!b.length){state.cmdStatus='<span class="err">Enter valid hex pairs.</span>';render();return;} sendFrame(new Uint8Array(b),"Raw frame"); };
+  box.append(send);
+  return box;
+}
+function parseHex(s){ const t=s.replace(/[^0-9a-fA-F]/g,""); if(t.length%2)return null; const out=[]; for(let i=0;i<t.length;i+=2)out.push(parseInt(t.substr(i,2),16)); return out; }
+
+async function sendFrame(u8,label){
+  if(state.cmdBusy||!conn.rx){ return; }
+  state.cmdBusy=true; state.cmdStatus='<span class="muted">'+spinnerHTML()+' Sending '+label.toLowerCase()+'…</span>'; state.lastNotif=null; render();
+  try{
+    await writeFrame(u8);
+    state.cmdStatus='✅ <span class="ok">'+label+' delivered. Check the bike — delivery alone doesn’t confirm the physical result.</span>';
+  }catch(err){ state.cmdStatus='<span class="err">Bluetooth write failed. '+friendly(err)+'</span>'; }
+  state.cmdBusy=false;
+  if(state.lastNotif) state.cmdStatus+='<br><span class="xsmall muted">Received a '+state.lastNotif+'-byte reply.'+(state.lastLockReply?(' Reported '+state.lastLockReply+'.'):'')+'</span>';
+  render();
+}
+
+function disconnectAndBack(){
+  try{ if(conn.device){ conn.device.removeEventListener("gattserverdisconnected", onDisconnect); if(conn.device.gatt.connected) conn.device.gatt.disconnect(); } }catch(e){}
+  conn.device=conn.server=conn.rx=conn.tx=null;
+  go("garage");
+}
+
+function demoView(){
+  const w=el("div");
+  const top=el("div","topbar"); const back=el("button","back","‹"); back.onclick=()=>go("garage"); top.append(back,el("div",null,"Lock demo")); top.lastChild.style.fontWeight="600"; w.append(top);
+  const stack=el("div","stack"); w.append(stack);
+  stack.append(artNode("Demo bike 01",true));
+  const row=el("div","row");
+  row.append(el("div",null, state.demoPos==="locked"?"🔒":"🔓")); row.firstChild.style.fontSize="26px";
+  const t=el("div"); t.append(el("h2",null, state.demoPos==="locked"?"Locked":"Unlocked"), el("div","muted","Simulated lock state")); row.append(t); stack.append(row);
+  const b=el("button","btn");
+  if(state.demoMoving){ b.innerHTML=spinnerHTML(); b.disabled=true; }
+  else b.textContent=(state.demoPos==="locked"?"Unlock":"Lock")+" demo bike";
+  b.onclick=()=>{ if(state.demoMoving)return; state.demoMoving=true; render(); setTimeout(()=>{ state.demoPos=state.demoPos==="locked"?"unlocked":"locked"; state.demoMoving=false; render(); },650); };
+  stack.append(b);
+  stack.append(note("▶","Demo only","This example resets when you leave. It doesn’t connect to a bike or change a physical lock."));
+  return w;
+}
+
+// ---- helpers ----
+function note(ic,title,text){ const n=el("div","note"); n.append(el("div","ic",ic)); const c=el("div","stack-sm"); c.append(el("div",null,title)); c.firstChild.style.fontWeight="700"; c.append(el("div","small muted",text)); n.append(c); return n; }
+function spinner(){ const s=el("span","spin"); return s; }
+function spinnerHTML(){ return '<span class="spin"></span>'; }
+function statusLabel(){ return {idle:"Disconnected",connecting:"Connecting",reading:"Reading device",connected:"Connected",failed:"Connection unavailable",disconnected:"Disconnected",reconnect:"Reconnect"}[state.bikePhase]||"Disconnected"; }
+function friendly(err){
+  const m=(err&&err.message)||String(err);
+  if(err&&err.name==="NotFoundError") return "No bike was chosen.";
+  if(err&&err.name==="SecurityError") return "The browser blocked Bluetooth access. Make sure the page is opened over HTTPS.";
+  if(err&&err.name==="NetworkError") return "The bike disconnected. Move closer and try again.";
+  return m;
+}
+
+render();
+
+// Offline cache so the app reopens without a connection after the first visit.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+</script>
+</body>
+</html>
