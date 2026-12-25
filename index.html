@@ -322,7 +322,11 @@ async function connectFlow(id,name,known){
     state.readings = await readStandard();
     await openUart().catch(()=>{});
     state.bikePhase="connected"; render();
-  }catch(err){ state.bikePhase="failed"; state.error=friendly(err); render(); }
+  }catch(err){
+    // Couldn't silently reopen the saved bike (Bluefy drops the grant between
+    // sessions). Offer a clean one-tap reconnect instead of a raw error.
+    state.bikePhase="reconnect"; render();
+  }
 }
 
 function bikeView(){
@@ -334,9 +338,9 @@ function bikeView(){
   stack.append(Object.assign(el("div","xsmall mono ok","LOCAL ID • "+shortId(state.bikeId)),{}));
 
   if(state.bikePhase==="reconnect"){
-    stack.append(note("ℹ","Reconnect to this bike","Your browser can’t silently reopen a saved bike. Tap below and pick it from the list again."));
-    const b=el("button","btn"); b.textContent="Choose bike & connect";
-    b.onclick=async()=>{ try{ const d=await pickDevice(); if(d.id!==state.bikeId) forgetBike(state.bikeId); upsertBike(d.id,state.bikeName); connectFlow(d.id,state.bikeName,d);}catch(e){ if(e&&e.name==="NotFoundError")return; state.error=friendly(e);render();} };
+    stack.append(note("ℹ","Tap Connect to reach your bike","Stand near the bike, tap Connect, and choose it (IoT…) from the short list."));
+    const b=el("button","btn"); b.textContent="Connect";
+    b.onclick=async()=>{ try{ const d=await pickDevice(); if(d.id!==state.bikeId) forgetBike(state.bikeId); upsertBike(d.id,state.bikeName); connectFlow(d.id,state.bikeName,d);}catch(e){ if(e&&e.name==="NotFoundError")return; state.bikePhase="reconnect"; render();} };
     stack.append(b);
   } else if(state.bikePhase==="connecting"||state.bikePhase==="reading"){
     const r=el("div","row"); r.append(spinner(), el("span",null, state.bikePhase==="connecting"?"Waiting for the bike…":"Checking battery and device information…")); stack.append(r);
