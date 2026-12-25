@@ -436,6 +436,15 @@ function friendly(err){
 
 render();
 
+// One-bike mode: if exactly one bike is saved, open it and try to connect on
+// launch, so a launcher shortcut lands the rider straight on the controls.
+(function(){
+  try{
+    const bikes = loadBikes();
+    if (navigator.bluetooth && bikes.length === 1) connectFlow(bikes[0].id, bikes[0].name);
+  }catch(e){}
+})();
+
 // Offline cache so the app reopens without a connection after the first visit.
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
