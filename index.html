@@ -112,15 +112,16 @@
 const UART = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
 const RX   = "6e400002-b5a3-f393-e0a9-e50e24dcca9e"; // app writes
 const TX   = "6e400003-b5a3-f393-e0a9-e50e24dcca9e"; // notifications
-const BATTERY_SVC = 0x180f, DEVINFO_SVC = 0x180a;
+const sig = n => "0000" + n + "-0000-1000-8000-00805f9b34fb";
+const BATTERY_SVC = sig("180f"), DEVINFO_SVC = sig("180a");
 
 const READINGS = [
-  {uuid:0x2a19, svc:BATTERY_SVC, label:"Device battery", battery:true},
-  {uuid:0x2a29, svc:DEVINFO_SVC, label:"Manufacturer"},
-  {uuid:0x2a24, svc:DEVINFO_SVC, label:"Model"},
-  {uuid:0x2a27, svc:DEVINFO_SVC, label:"Hardware revision"},
-  {uuid:0x2a26, svc:DEVINFO_SVC, label:"Firmware revision"},
-  {uuid:0x2a28, svc:DEVINFO_SVC, label:"Software revision"},
+  {uuid:sig("2a19"), svc:BATTERY_SVC, label:"Device battery", battery:true},
+  {uuid:sig("2a29"), svc:DEVINFO_SVC, label:"Manufacturer"},
+  {uuid:sig("2a24"), svc:DEVINFO_SVC, label:"Model"},
+  {uuid:sig("2a27"), svc:DEVINFO_SVC, label:"Hardware revision"},
+  {uuid:sig("2a26"), svc:DEVINFO_SVC, label:"Firmware revision"},
+  {uuid:sig("2a28"), svc:DEVINFO_SVC, label:"Software revision"},
 ];
 
 // ---- Frame codec: CRC-16/IBM (ARC), big-endian append ----
@@ -176,11 +177,10 @@ async function getKnownDevice(id){
   }
   return null;
 }
-async function pickDevice(all){
-  const opts = all
-    ? { acceptAllDevices:true, optionalServices:[UART,BATTERY_SVC,DEVINFO_SVC] }
-    : { filters:[{namePrefix:"IoT"}], optionalServices:[UART,BATTERY_SVC,DEVINFO_SVC] };
-  return navigator.bluetooth.requestDevice(opts);
+async function pickDevice(){
+  // Show every nearby device (like the native scan) and allow the UART +
+  // standard services. Full 128-bit UUIDs for the widest browser compatibility.
+  return navigator.bluetooth.requestDevice({ acceptAllDevices:true, optionalServices:[UART,BATTERY_SVC,DEVINFO_SVC] });
 }
 async function connectTo(device){
   conn.device=device; conn.rx=null; conn.tx=null;
@@ -226,7 +226,6 @@ const state = {
   bikePhase:"idle",         // idle | connecting | reading | connected | failed | disconnected
   readings:{}, error:"",
   cmdStatus:"", cmdBusy:false, lastNotif:null, lastLockReply:null,
-  demoPos:"locked", demoMoving:false,
 };
 const $=(s,r=document)=>r.querySelector(s);
 const el=(t,c,txt)=>{const e=document.createElement(t); if(c)e.className=c; if(txt!=null)e.textContent=txt; return e;};
@@ -244,7 +243,6 @@ function render(){
   if(!navigator.bluetooth){ app.append(unsupportedView()); return; }
   if(state.view==="garage") app.append(garageView());
   else if(state.view==="bike") app.append(bikeView());
-  else if(state.view==="demo") app.append(demoView());
 }
 
 function unsupportedView(){
@@ -283,8 +281,7 @@ function garageView(){
   const add=el("button","btn"+(bikes.length?" secondary":"")); add.append(el("span",null,"＋ Add bike"));
   add.onclick=addBikeFlow; stack.append(add);
   if(bikes.length===0){
-    const demo=el("button","btn secondary"); demo.append(el("span",null,"▶ Try the lock demo")); demo.onclick=()=>go("demo"); stack.append(demo);
-    stack.append(el("div","small muted","The demo uses an imaginary bike. Saving a bike sends no commands."));
+    stack.append(el("div","small muted","Nothing saved yet. Tap Add bike, stand near the bike, and pick it from the list."));
   } else {
     stack.append(el("div","small muted","Pick a bike to connect and control it."));
   }
@@ -294,17 +291,15 @@ function garageView(){
 
 async function addBikeFlow(){
   try{
-    const device = await pickDevice(false).catch(async err=>{
-      // If the IoT filter finds nothing the user cancels; offer all devices.
-      if(err && err.name==="NotFoundError"){ return pickDevice(true); }
-      throw err;
-    });
-    if(!device) return;
+    const device = await pickDevice();
     const name = cleanName(prompt("Name this bike", device.name||"My bike")||"");
     if(!name) return;
     upsertBike(device.id, name);
     connectFlow(device.id, name, device);
-  }catch(err){ state.error=friendly(err); render(); }
+  }catch(err){
+    if(err && err.name==="NotFoundError") return; // user closed the chooser
+    state.error=friendly(err); render();
+  }
 }
 
 async function connectFlow(id,name,known){
@@ -334,7 +329,7 @@ function bikeView(){
   if(state.bikePhase==="reconnect"){
     stack.append(note("ℹ","Reconnect to this bike","Your browser can’t silently reopen a saved bike. Tap below and pick it from the list again."));
     const b=el("button","btn"); b.textContent="Choose bike & connect";
-    b.onclick=async()=>{ try{ const d=await pickDevice(false); upsertBike(d.id,state.bikeName); connectFlow(d.id,state.bikeName,d);}catch(e){state.error=friendly(e);render();} };
+    b.onclick=async()=>{ try{ const d=await pickDevice(); upsertBike(d.id,state.bikeName); connectFlow(d.id,state.bikeName,d);}catch(e){ if(e&&e.name==="NotFoundError")return; state.error=friendly(e);render();} };
     stack.append(b);
   } else if(state.bikePhase==="connecting"||state.bikePhase==="reading"){
     const r=el("div","row"); r.append(spinner(), el("span",null, state.bikePhase==="connecting"?"Waiting for the bike…":"Checking battery and device information…")); stack.append(r);
@@ -415,34 +410,21 @@ function disconnectAndBack(){
   go("garage");
 }
 
-function demoView(){
-  const w=el("div");
-  const top=el("div","topbar"); const back=el("button","back","‹"); back.onclick=()=>go("garage"); top.append(back,el("div",null,"Lock demo")); top.lastChild.style.fontWeight="600"; w.append(top);
-  const stack=el("div","stack"); w.append(stack);
-  stack.append(artNode("Demo bike 01",true));
-  const row=el("div","row");
-  row.append(el("div",null, state.demoPos==="locked"?"🔒":"🔓")); row.firstChild.style.fontSize="26px";
-  const t=el("div"); t.append(el("h2",null, state.demoPos==="locked"?"Locked":"Unlocked"), el("div","muted","Simulated lock state")); row.append(t); stack.append(row);
-  const b=el("button","btn");
-  if(state.demoMoving){ b.innerHTML=spinnerHTML(); b.disabled=true; }
-  else b.textContent=(state.demoPos==="locked"?"Unlock":"Lock")+" demo bike";
-  b.onclick=()=>{ if(state.demoMoving)return; state.demoMoving=true; render(); setTimeout(()=>{ state.demoPos=state.demoPos==="locked"?"unlocked":"locked"; state.demoMoving=false; render(); },650); };
-  stack.append(b);
-  stack.append(note("▶","Demo only","This example resets when you leave. It doesn’t connect to a bike or change a physical lock."));
-  return w;
-}
-
 // ---- helpers ----
 function note(ic,title,text){ const n=el("div","note"); n.append(el("div","ic",ic)); const c=el("div","stack-sm"); c.append(el("div",null,title)); c.firstChild.style.fontWeight="700"; c.append(el("div","small muted",text)); n.append(c); return n; }
 function spinner(){ const s=el("span","spin"); return s; }
 function spinnerHTML(){ return '<span class="spin"></span>'; }
 function statusLabel(){ return {idle:"Disconnected",connecting:"Connecting",reading:"Reading device",connected:"Connected",failed:"Connection unavailable",disconnected:"Disconnected",reconnect:"Reconnect"}[state.bikePhase]||"Disconnected"; }
 function friendly(err){
+  const name=(err&&err.name)||"";
   const m=(err&&err.message)||String(err);
-  if(err&&err.name==="NotFoundError") return "No bike was chosen.";
-  if(err&&err.name==="SecurityError") return "The browser blocked Bluetooth access. Make sure the page is opened over HTTPS.";
-  if(err&&err.name==="NetworkError") return "The bike disconnected. Move closer and try again.";
-  return m;
+  if(name==="NotFoundError") return "No bike was chosen.";
+  if(name==="SecurityError") return "Bluetooth was blocked. Open this page over HTTPS (or localhost).";
+  if(name==="NetworkError") return "The bike disconnected. Move closer and try again.";
+  if(name==="NotSupportedError") return "This browser can’t reach Bluetooth. On iPhone use Bluefy; on desktop or Android use Chrome.";
+  if(name==="InvalidStateError" || /adapter|not available|powered|turned off/i.test(m))
+    return "Turn Bluetooth on and allow this app to use it, then try again.";
+  return (name?name+": ":"")+m;   // surfaces the real error instead of a bare code
 }
 
 render();
