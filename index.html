@@ -336,6 +336,10 @@ function bikeView(){
   const connected = state.bikePhase==="connected";
   stack.append(artNode(statusLabel(),connected));
   stack.append(Object.assign(el("div","xsmall mono ok","LOCAL ID • "+shortId(state.bikeId)),{}));
+  const actions=el("div","row"); actions.style.gap="20px"; actions.style.marginTop="2px";
+  const rn=el("button",null,"✎ Rename"); rn.style.cssText="background:none;color:var(--pine);font-weight:700;padding:6px 0"; rn.onclick=renameBike;
+  const fg=el("button",null,"Forget"); fg.style.cssText="background:none;color:var(--muted);font-weight:600;padding:6px 0"; fg.onclick=forgetCurrent;
+  actions.append(rn,fg); stack.append(actions);
 
   if(state.bikePhase==="reconnect"){
     stack.append(note("ℹ","Tap Connect to reach your bike","Stand near the bike, tap Connect, and choose it (IoT…) from the short list."));
@@ -419,6 +423,19 @@ function disconnectAndBack(){
   try{ if(conn.device){ conn.device.removeEventListener("gattserverdisconnected", onDisconnect); if(conn.device.gatt.connected) conn.device.gatt.disconnect(); } }catch(e){}
   conn.device=conn.server=conn.rx=conn.tx=null;
   go("garage");
+}
+
+function renameBike(){
+  const name = cleanName(prompt("Rename bike", state.bikeName) || "");
+  if(!name) return;
+  upsertBike(state.bikeId, name);
+  state.bikeName = name;
+  render();
+}
+function forgetCurrent(){
+  if(!confirm("Forget this bike? This only removes it from this phone — the bike itself is unchanged.")) return;
+  forgetBike(state.bikeId);
+  disconnectAndBack();
 }
 
 // ---- helpers ----
