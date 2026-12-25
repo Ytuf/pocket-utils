@@ -205,19 +205,26 @@ async function writeFrame(u8){
   if(conn.rx.writeValueWithResponse) await conn.rx.writeValueWithResponse(u8);
   else await conn.rx.writeValue(u8);
 }
+async function readOne(r){
+  const svc = await conn.server.getPrimaryService(r.svc);
+  const ch = await svc.getCharacteristic(r.uuid);
+  const dv = await ch.readValue();
+  if(r.battery){ const v = dv.byteLength ? dv.getUint8(0) : 255; return (v<=100) ? v+"%" : null; }
+  const t = new TextDecoder().decode(dv).replace(/[\u0000-\u001f\u007f]+/g," ").trim();
+  return t ? t.slice(0,80) : null;
+}
 async function readStandard(){
   const out={};
+  await sleep(350); // let service discovery settle before the first read
   for(const r of READINGS){
-    try{
-      const svc = await conn.server.getPrimaryService(r.svc);
-      const ch = await svc.getCharacteristic(r.uuid);
-      const dv = await ch.readValue();
-      if(r.battery){ const v=dv.getUint8(0); if(v<=100) out[r.label]=v+"%"; }
-      else { let t=new TextDecoder().decode(dv).replace(/[\u0000-\u001f\u007f]+/g," ").trim(); if(t) out[r.label]=t.slice(0,80); }
-    }catch(e){ /* field missing — leave out */ }
+    for(let attempt=0; attempt<2; attempt++){
+      try{ const v=await readOne(r); if(v!=null){ out[r.label]=v; } break; }
+      catch(e){ if(attempt===0) await sleep(300); /* else: field unavailable */ }
+    }
   }
   return out;
 }
+function sleep(ms){ return new Promise(res=>setTimeout(res,ms)); }
 
 // ---- App state + router ----
 const state = {
@@ -329,7 +336,7 @@ function bikeView(){
   if(state.bikePhase==="reconnect"){
     stack.append(note("ℹ","Reconnect to this bike","Your browser can’t silently reopen a saved bike. Tap below and pick it from the list again."));
     const b=el("button","btn"); b.textContent="Choose bike & connect";
-    b.onclick=async()=>{ try{ const d=await pickDevice(); upsertBike(d.id,state.bikeName); connectFlow(d.id,state.bikeName,d);}catch(e){ if(e&&e.name==="NotFoundError")return; state.error=friendly(e);render();} };
+    b.onclick=async()=>{ try{ const d=await pickDevice(); if(d.id!==state.bikeId) forgetBike(state.bikeId); upsertBike(d.id,state.bikeName); connectFlow(d.id,state.bikeName,d);}catch(e){ if(e&&e.name==="NotFoundError")return; state.error=friendly(e);render();} };
     stack.append(b);
   } else if(state.bikePhase==="connecting"||state.bikePhase==="reading"){
     const r=el("div","row"); r.append(spinner(), el("span",null, state.bikePhase==="connecting"?"Waiting for the bike…":"Checking battery and device information…")); stack.append(r);
