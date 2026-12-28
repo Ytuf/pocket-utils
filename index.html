@@ -182,9 +182,10 @@ async function getKnownDevice(id){
   return null;
 }
 async function pickDevice(){
-  // Show every nearby device (like the native scan) and allow the UART +
-  // standard services. Full 128-bit UUIDs for the widest browser compatibility.
-  return navigator.bluetooth.requestDevice({ acceptAllDevices:true, optionalServices:[UART,BATTERY_SVC,DEVINFO_SVC] });
+  // Only the bikes: they advertise names starting with "IoT". This keeps phones,
+  // laptops and other Bluetooth gear out of the chooser. Full 128-bit service UUIDs
+  // for the widest browser compatibility.
+  return navigator.bluetooth.requestDevice({ filters:[{namePrefix:"IoT"}], optionalServices:[UART,BATTERY_SVC,DEVINFO_SVC] });
 }
 async function connectTo(device){
   conn.device=device; conn.rx=null; conn.tx=null;

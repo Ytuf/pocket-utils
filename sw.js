@@ -1,4 +1,4 @@
-const CACHE = "nexus-ride-v5";
+const CACHE = "nexus-ride-v6";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
