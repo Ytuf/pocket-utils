@@ -251,15 +251,13 @@ function sleep(ms){ return new Promise(res=>setTimeout(res,ms)); }
 // ---- App state + router ----
 const VERSION = "2026.12.28";   // shown on the garage so a build can be confirmed by phone
 const state = {
-  view:"garage",            // garage | bike | demo
+  view:"garage",            // garage | bike
   bikeId:null, bikeName:"",
   bikePhase:"idle",         // idle | connecting | reading | connected | failed | disconnected | reconnect
   readings:{}, incomplete:false, error:"",
   cmdStatus:"", cmdBusy:false, lastNotif:null, lastLockReply:null,
-  writesError:"", menuOpen:false, sim:false,
+  writesError:"", menuOpen:false,
 };
-// Lock demo (imaginary bike, no Bluetooth)
-const demo = { locked:true, moving:false };
 const $=(s,r=document)=>r.querySelector(s);
 const el=(t,c,txt)=>{const e=document.createElement(t); if(c)e.className=c; if(txt!=null)e.textContent=txt; return e;};
 function artNode(label,hi){
@@ -268,19 +266,7 @@ function artNode(label,hi){
   const svg=$("#bikeArt").cloneNode(true); svg.classList.remove("hidden"); svg.removeAttribute("id"); svg.style.width="100%"; d.append(svg);
   return d;
 }
-function go(view,opts={}){ Object.assign(state,{view,error:"",menuOpen:false,sim:false,...opts}); render(); }
-// A fake bike for testing the whole control screen with no Bluetooth and no real bike.
-function openSim(){
-  try{ if(conn.device){ conn.device.removeEventListener("gattserverdisconnected", onDisconnect); if(conn.device.gatt && conn.device.gatt.connected) conn.device.gatt.disconnect(); } }catch(e){}
-  conn.device=conn.server=conn.rx=conn.tx=null;
-  go("bike",{sim:true,bikeId:"sim",bikeName:"Test bike (simulated)",bikePhase:"connecting",readings:{},incomplete:false,cmdStatus:"",lastNotif:null,lastLockReply:null,writesError:""});
-  setTimeout(()=>{ if(state.view!=="bike"||!state.sim) return; state.bikePhase="reading"; render();
-    setTimeout(()=>{ if(state.view!=="bike"||!state.sim) return;
-      state.readings={"Device battery":"82%","Manufacturer":"Acton","Model":"MT670A.750T","Firmware revision":"V1.4.17","Software revision":"IoT"};
-      state.bikePhase="connected"; render();
-    }, 600);
-  }, 500);
-}
+function go(view,opts={}){ Object.assign(state,{view,error:"",menuOpen:false,...opts}); render(); }
 function bikeGlyph(){ return '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#101D19" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 17.5 9 7h5M9 17.5 13 8l3 2M6 7h4"/></svg>'; }
 
 // ---- Views ----
@@ -289,7 +275,6 @@ function render(){
   if(!navigator.bluetooth){ app.append(unsupportedView()); return; }
   if(state.view==="garage") app.append(garageView());
   else if(state.view==="bike") app.append(bikeView());
-  else if(state.view==="demo") app.append(demoView());
 }
 
 function unsupportedView(){
@@ -328,13 +313,9 @@ function garageView(){
   }
   const add=el("button","btn"+(bikes.length?" secondary":"")); add.append(el("span",null,"＋ Add bike"));
   add.onclick=addBikeFlow; stack.append(add);
-  // Demo + test bike are ALWAYS available (not just on an empty garage) so the app
-  // itself can be checked from anywhere — no bike, no Bluetooth needed.
-  const demoBtn=el("button","btn secondary"); demoBtn.textContent="▶ Try the lock demo"; demoBtn.onclick=()=>{ demo.locked=true; demo.moving=false; go("demo"); }; stack.append(demoBtn);
-  const simBtn=el("button",null,"🧪 Open a test bike (no Bluetooth)"); simBtn.style.cssText="background:none;color:var(--pine);font-weight:700;padding:4px 0;text-align:left"; simBtn.onclick=openSim; stack.append(simBtn);
   stack.append(el("div","small muted", bikes.length
-    ? "Pick a bike to connect and control it. The demo and test bike need no Bluetooth — use them to check the app itself."
-    : "The demo and test bike are imaginary and need no Bluetooth. Saving a real bike sends no commands until you tap one."));
+    ? "Pick a bike to connect and control it."
+    : "Nothing saved yet. Tap Add bike, stand near the bike, and pick it from the list."));
   if(state.error){ stack.append(note("⚠","Something went wrong",state.error)); }
   const stamp=el("div","xsmall muted"); stamp.style.marginTop="6px";
   stamp.textContent = "Build "+VERSION+" · "+(navigator.bluetooth ? "Web Bluetooth available" : "Web Bluetooth NOT available — use Bluefy on iPhone");
@@ -356,7 +337,6 @@ async function addBikeFlow(){
 }
 
 async function connectFlow(id,name,known){
-  if(id==="sim"){ openSim(); return; }
   go("bike",{bikeId:id,bikeName:name,bikePhase:"connecting",readings:{},incomplete:false,cmdStatus:"",lastNotif:null,lastLockReply:null,writesError:""});
   try{
     const device = known || await getKnownDevice(id);
@@ -419,7 +399,7 @@ function bikeView(){
 function controlCard(){
   const c=el("div","card stack-sm");
   c.append(el("div",null,"Controls")); c.firstChild.style.fontWeight="700";
-  if(!state.sim && state.writesError){
+  if(state.writesError){
     const u=el("div","row"); u.append(el("span","ic","⚠"), el("span","small muted", state.writesError));
     c.append(u); return c;
   }
@@ -477,27 +457,6 @@ function readingsCard(){
   return wrap;
 }
 
-function demoView(){
-  const w=el("div");
-  const top=el("div","topbar");
-  const back=el("button","back","‹"); back.onclick=()=>{ demo.locked=true; demo.moving=false; go("garage"); };
-  const title=el("div",null,"Lock demo"); title.style.fontWeight="600"; title.style.flex="1";
-  top.append(back, title); w.append(top);
-  const stack=el("div","stack"); w.append(stack);
-  stack.append(artNode("Demo bike 01",true));
-  const row=el("div","row");
-  const circle=el("div","bikeic"); circle.style.background="#fff"; circle.innerHTML='<span style="font-size:22px">'+(demo.locked?"🔒":"🔓")+'</span>';
-  const txt=el("div"); const h=el("h2",null,demo.locked?"Locked":"Unlocked"); txt.append(h, el("div","muted","Simulated lock state"));
-  row.append(circle,txt); stack.append(row);
-  const b=el("button","btn");
-  if(demo.moving){ b.innerHTML=spinnerHTML(); b.disabled=true; }
-  else b.textContent=(demo.locked?"Unlock":"Lock")+" demo bike";
-  b.onclick=()=>{ if(demo.moving) return; demo.moving=true; render(); setTimeout(()=>{ demo.locked=!demo.locked; demo.moving=false; render(); }, 650); };
-  stack.append(b);
-  stack.append(note("ℹ","Demo only","This example resets when you leave. It doesn’t connect to a bike or change a physical lock."));
-  return w;
-}
-
 function rawCommand(){
   const box=el("div","stack-sm");
   box.append(el("div","small muted","Enter hex pairs (no command byte or checksum). The app inserts the length and CRC."));
@@ -513,11 +472,6 @@ function parseHex(s){ const t=s.replace(/[^0-9a-fA-F]/g,""); if(t.length%2)retur
 
 async function sendFrame(u8,label){
   if(state.cmdBusy) return;
-  if(state.sim){
-    state.cmdBusy=true; state.cmdStatus='<span class="muted">'+spinnerHTML()+' Sending '+label.toLowerCase()+'…</span>'; render();
-    setTimeout(()=>{ state.cmdBusy=false; state.cmdStatus='✅ <span class="ok">'+label+' delivered (simulated — no bike connected).</span>'; render(); }, 450);
-    return;
-  }
   state.cmdBusy=true; state.cmdStatus='<span class="muted">'+spinnerHTML()+' Sending '+label.toLowerCase()+'…</span>'; state.lastNotif=null; render();
   if(!conn.rx){
     // The bike dropped since we last talked to it (common with Bluefy). Bring the
